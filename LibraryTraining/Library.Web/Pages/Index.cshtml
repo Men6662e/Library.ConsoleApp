@@ -1,0 +1,247 @@
+﻿@page
+@model IndexModel
+@using System.Globalization
+@{
+var currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+if (currentCulture != "ru" && currentCulture != "en" && currentCulture != "fr") currentCulture = "ru";
+
+ViewData["Title"] = Lang.T("SiteTitle");
+int capacity = 100;
+int inCollection = Model.Books.Count;
+int freeSlots = Math.Max(0, capacity - inCollection);
+int totalCopies = Model.Books.Sum(b => b.CopiesTotal);
+int issuedCopies = Model.ActiveLoans.Count;
+}
+
+<style>
+	body { background: radial-gradient(circle at top, #990000 0%, #4d0000 100%) !important; color: #fff8e7 !important; min-height: 100vh; overflow-x: hidden; }
+	.navbar, footer { background-color: rgba(40, 0, 0, 0.7) !important; border-color: #d4af37 !important; }
+	.navbar-brand, .nav-link, footer, footer a { color: #ffd700 !important; }
+	.festive-card { background: rgba(60, 0, 0, 0.75); border: 2px solid #d4af37; border-radius: 14px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); padding: 20px; }
+	.stat-box { background: rgba(35, 0, 0, 0.65); border: 1px solid #d4af37; border-radius: 12px; padding: 15px; text-align: center; }
+	.stat-number { font-size: 1.7rem; font-weight: bold; color: #ffd700; text-shadow: 0 0 10px rgba(255, 215, 0, 0.4); }
+	.table { color: #fff8e7 !important; border-color: #d4af37 !important; }
+	.table thead { background-color: #7a0000; color: #ffd700; }
+	.table-striped > tbody > tr:nth-of-type(odd) > * { color: #fff8e7 !important; background-color: rgba(255, 215, 0, 0.08) !important; }
+	.gold-title { color: #ffd700; text-shadow: 0 2px 10px rgba(255, 215, 0, 0.5); font-weight: bold; }
+	.btn-gold { background: linear-gradient(45deg, #d4af37, #f9e076); color: #4d0000; font-weight: bold; border: none; }
+	.btn-gold:hover { background: linear-gradient(45deg, #f9e076, #d4af37); color: #2b0000; }
+	.snowflake { position: fixed; top: -10%; color: #ffffff; user-select: none; pointer-events: none; z-index: 9999; animation: fall linear infinite; }
+	@@keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.9; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; } }
+</style>
+
+<div id="snow-container"></div>
+
+<div class="container mt-4 pb-5">
+	<div class="text-center mb-4">
+		<div style="font-size: 1.5rem; letter-spacing: 6px;">🎄✨🎁❄️🎅✨🎄</div>
+		<h1 class="gold-title display-5 mt-2">@Lang.T("SiteTitle")</h1>
+		<p class="text-warning">@Lang.T("Subtitle")</p>
+	</div>
+
+	<div class="festive-card mb-4">
+		<div class="row g-3">
+			<div class="col-md-3 col-6">
+				<div class="stat-box">
+					<div id="stat-collection" class="stat-number">@inCollection / @capacity</div>
+					<div class="small text-warning">@Lang.T("InCollection")</div>
+				</div>
+			</div>
+			<div class="col-md-3 col-6">
+				<div class="stat-box">
+					<div id="stat-free" class="stat-number">@freeSlots</div>
+					<div class="small text-warning">@Lang.T("FreeSlots")</div>
+				</div>
+			</div>
+			<div class="col-md-3 col-6">
+				<div class="stat-box">
+					<div id="stat-total" class="stat-number">@totalCopies</div>
+					<div class="small text-warning">@Lang.T("TotalCopies")</div>
+				</div>
+			</div>
+			<div class="col-md-3 col-6">
+				<div class="stat-box">
+					<div id="stat-issued" class="stat-number">@issuedCopies</div>
+					<div class="small text-warning">@Lang.T("IssuedCopies")</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	@if (!string.IsNullOrEmpty(Model.Message))
+	{
+	<div class="alert alert-warning border-warning fw-bold text-dark">🎅 @Model.Message</div>
+	}
+	<div id="ajax-alert" class="alert alert-warning border-warning fw-bold text-dark d-none"></div>
+
+	<div class="festive-card mb-4">
+		<div class="d-flex justify-content-between align-items-center mb-3">
+			<h4 class="gold-title mb-0">@Lang.T("BookList")</h4>
+			<a href="/@currentCulture/archive" class="btn btn-outline-warning fw-bold">@Lang.T("ArchiveBtn")</a>
+		</div>
+		<div class="table-responsive">
+			<table class="table table-bordered table-striped align-middle mb-0">
+				<thead>
+					<tr>
+						<th class="text-center" style="width: 60px;">№</th>
+						<th>@Lang.T("ColTitle")</th>
+						<th>@Lang.T("ColAuthor")</th>
+						<th>ISBN</th>
+						<th class="text-center">@Lang.T("ColAvailable")</th>
+						<th class="text-center" style="width: 140px;">@Lang.T("ColActions")</th>
+					</tr>
+				</thead>
+				<tbody id="books-tbody">
+					@if (Model.Books.Count == 0)
+					{
+					<tr>
+						<td colspan="6" class="text-center text-warning py-3">@Lang.T("EmptyCatalog")</td>
+					</tr>
+					}
+					else
+					{
+					for (int i = 0; i < Model.Books.Count; i++)
+                    {
+                        var b = Model.Books[i];
+                        <tr id="book-row-@b.Id">
+						<td class="text-center fw-bold row-num">@(i + 1)</td>
+						<td class="fw-bold">@Lang.BookText(b.Title)</td>
+						<td>@Lang.BookText(b.AuthorName)</td>
+						<td>@b.Isbn</td>
+						<td class="text-center">
+							<span class="badge bg-warning text-dark fs-6">@b.CopiesAvailable / @b.CopiesTotal</span>
+						</td>
+						<td class="text-center">
+							<form method="post" asp-page-handler="Delete" class="m-0 delete-book-form" data-book-id="@b.Id">
+								<input type="hidden" name="bookId" value="@b.Id" />
+								<button type="submit" class="btn btn-sm btn-danger fw-bold">@Lang.T("BtnDelete")</button>
+							</form>
+						</td>
+					</tr>
+					}
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+	<div class="row g-4">
+		<div class="col-md-4">
+			<div class="festive-card h-100">
+				<h5 class="gold-title mb-3">@Lang.T("AddBookTitle")</h5>
+				<form method="post" asp-page-handler="Add">
+					<input class="form-control mb-2" name="title" placeholder='@Lang.T("ColTitle")' required="" />
+					<input class="form-control mb-2" name="authorName" placeholder='@Lang.T("ColAuthor")' required="" />
+					<input class="form-control mb-2" name="isbn" placeholder="ISBN" required="" />
+					<input class="form-control mb-3" name="copiesTotal" type="number" min="1" value="1" required="" />
+					<button class="btn btn-gold w-100" type="submit">@Lang.T("BtnAdd")</button>
+				</form>
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="festive-card h-100">
+				<h5 class="gold-title mb-3">@Lang.T("IssueBookTitle")</h5>
+				<form method="post" asp-page-handler="Issue">
+					<select class="form-select mb-2" name="bookId" required="">
+						<option value="" disabled="" selected="">@Lang.T("SelectBook")</option>
+						@for (int i = 0; i < Model.Books.Count; i++)
+                        {
+                            var b = Model.Books[i];
+                            <option value="@b.Id">@(i + 1). @Lang.BookText(b.Title) (@b.CopiesAvailable)</option>
+						}
+					</select>
+					<input class="form-control mb-3" name="readerName" placeholder='@Lang.T("ReaderPlaceholder")' required="" />
+					<button class="btn btn-success w-100 fw-bold" type="submit">@Lang.T("BtnIssue")</button>
+				</form>
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="festive-card h-100">
+				<h5 class="gold-title mb-3">@Lang.T("ActiveLoansTitle")</h5>
+				@if (Model.ActiveLoans.Count == 0)
+				{
+				<p class="text-warning opacity-75">@Lang.T("NoActiveLoans")</p>
+				}
+				else
+				{
+				<ul class="list-group">
+					@foreach (var l in Model.ActiveLoans)
+					{
+					var rawTitle = Model.Books.FirstOrDefault(b => b.Id == l.BookId)?.Title ?? $"#{l.BookId}";
+					var bookTitle = Lang.BookText(rawTitle);
+					<li class="list-group-item bg-dark text-light border-warning d-flex justify-content-between align-items-center mb-1">
+						<span>«@bookTitle» (@l.ReaderName)</span>
+						<form method="post" asp-page-handler="Return" class="m-0">
+							<input type="hidden" name="loanId" value="@l.Id" />
+							<button class="btn btn-sm btn-gold" type="submit">@Lang.T("BtnReturn")</button>
+						</form>
+					</li>
+					}
+				</ul>
+				}
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	const snowContainer = document.getElementById('snow-container');
+	if (snowContainer) {
+	const flakes = ['❄', '❅', '❆', '✨'];
+	for (let i = 0; i < 35; i++) {
+			const span = document.createElement('span');
+			span.className = 'snowflake';
+			span.innerText = flakes[Math.floor(Math.random() * flakes.length)];
+			span.style.left = Math.random() * 100 + 'vw';
+			span.style.fontSize = (Math.random() * 14 + 10) + 'px';
+			span.style.animationDuration = (Math.random() * 6 + 5) + 's';
+			span.style.animationDelay = (Math.random() * 5) + 's';
+			snowContainer.appendChild(span);
+		}
+	}
+
+	document.querySelectorAll('.delete-book-form').forEach(form => {
+		form.addEventListener('submit', async function (e) {
+			e.preventDefault();
+
+			const bookId = this.getAttribute('data-book-id');
+			const formData = new FormData(this);
+
+			const response = await fetch(this.action, {
+				method: 'POST',
+				body: formData
+			});
+
+			const result = await response.json();
+			const alertBox = document.getElementById('ajax-alert');
+			if (alertBox) {
+				alertBox.textContent = '🎅 ' + result.message;
+				alertBox.classList.remove('d-none');
+			}
+
+			if (result.success) {
+				document.getElementById('book-row-' + bookId)?.remove();
+				document.querySelector('select[name="bookId"] option[value="' + bookId + '"]')?.remove();
+
+				const rows = document.querySelectorAll('#books-tbody .row-num');
+				if (rows.length === 0) {
+					document.getElementById('books-tbody').innerHTML = `<tr>
+		<td colspan="6" class="text-center text-warning py-3">@Lang.T("EmptyCatalog")</td>
+	</tr>`;
+	} else {
+	rows.forEach((cell, idx) => cell.textContent = idx + 1);
+	}
+
+	const capacity = 100;
+	const elCol = document.getElementById('stat-collection');
+	const elFree = document.getElementById('stat-free');
+	const elTotal = document.getElementById('stat-total');
+	const elIssued = document.getElementById('stat-issued');
+
+	if (elCol) elCol.textContent = result.inCollection + ' / ' + capacity;
+	if (elFree) elFree.textContent = Math.max(0, capacity - result.inCollection);
+	if (elTotal) elTotal.textContent = result.totalCopies;
+	if (elIssued) elIssued.textContent = result.issuedCopies;
+	}
+	});
+	});
+</script>

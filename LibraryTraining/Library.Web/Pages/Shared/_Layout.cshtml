@@ -1,0 +1,210 @@
+﻿@using System.Globalization
+@{
+var currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+if (currentCulture != "ru" && currentCulture != "en" && currentCulture != "fr")
+{
+currentCulture = "ru";
+}
+
+var pathWithoutCulture = Context.Request.Path.Value ?? "/";
+foreach (var lang in new[] { "/ru", "/en", "/fr" })
+{
+if (pathWithoutCulture.StartsWith(lang, StringComparison.OrdinalIgnoreCase))
+{
+pathWithoutCulture = pathWithoutCulture.Substring(3);
+break;
+}
+}
+if (string.IsNullOrEmpty(pathWithoutCulture)) pathWithoutCulture = "/";
+var suffix = pathWithoutCulture == "/" ? "" : pathWithoutCulture;
+
+string brandText = currentCulture switch
+{
+"en" => "🎄 New Year Library 2027",
+"fr" => "🎄 Bibliothèque 2027",
+_ => "🎄 Новогодняя Библиотека 2027"
+};
+
+string homeText = currentCulture switch
+{
+"en" => "🏠 Home",
+"fr" => "🏠 Accueil",
+_ => "🏠 Главная"
+};
+
+string archiveText = currentCulture switch
+{
+"en" => "📦 Archive",
+"fr" => "📦 Archives",
+_ => "📦 Архив"
+};
+
+string footerText = currentCulture switch
+{
+"en" => "New Year Library 2027 — All rights reserved",
+"fr" => "Bibliothèque du Nouvel An 2027 — Tous droits réservés",
+_ => "Новогодняя Библиотека 2027 — Все права защищены"
+};
+
+string ruBtnClass = currentCulture == "ru" ? "btn-gold" : "btn-outline-warning";
+string enBtnClass = currentCulture == "en" ? "btn-gold" : "btn-outline-warning";
+string frBtnClass = currentCulture == "fr" ? "btn-gold" : "btn-outline-warning";
+}
+<!DOCTYPE html>
+<html lang="@currentCulture">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>@ViewData["Title"]</title>
+		<script type="importmap"></script>
+		<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+		<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+		<link rel="stylesheet" href="~/Library.Web.styles.css" asp-append-version="true" />
+		<style>
+			.btn-gold { background: linear-gradient(45deg, #d4af37, #f9e076); color: #4d0000 !important; font-weight: bold; border: none; }
+			.btn-gold:hover { background: linear-gradient(45deg, #f9e076, #d4af37); color: #2b0000 !important; }
+			.gold-title { color: #ffd700; text-shadow: 0 2px 10px rgba(255, 215, 0, 0.5); font-weight: bold; }
+			.flag-icon { width: 20px; height: 14px; border-radius: 2px; vertical-align: middle; margin-right: 5px; box-shadow: 0 0 2px rgba(0,0,0,0.5); }
+
+			.festive-modal-overlay {
+			display: none;
+			position: fixed;
+			inset: 0;
+			background: rgba(0, 0, 0, 0.78);
+			z-index: 10000;
+			align-items: center;
+			justify-content: center;
+			padding: 15px;
+			}
+			.festive-modal-overlay.show {
+			display: flex;
+			}
+			.festive-modal-box {
+			background: radial-gradient(circle at top, #6b0000 0%, #3a0000 100%);
+			border: 2px solid #d4af37;
+			border-radius: 16px;
+			box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85);
+			max-width: 460px;
+			width: 100%;
+			padding: 25px;
+			text-align: center;
+			color: #fff8e7;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<nav class="navbar navbar-expand-sm navbar-toggleable-sm border-bottom box-shadow mb-3">
+				<div class="container">
+					<a class="navbar-brand fw-bold" href="/@currentCulture">@brandText</a>
+					<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+							aria-expanded="false" aria-label="Toggle navigation">
+						<span class="navbar-toggler-icon"></span>
+					</button>
+					<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between align-items-center">
+						<ul class="navbar-nav flex-grow-1">
+							<li class="nav-item">
+								<a class="nav-link" href="/@currentCulture">@homeText</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link" href="/@currentCulture/archive">@archiveText</a>
+							</li>
+						</ul>
+
+						<!-- Переключатель языков с SVG-флагами -->
+						<div class="d-flex gap-2 mt-2 mt-sm-0">
+							<a href="/ru@(suffix)" onclick="sessionStorage.setItem('langChosen', 'ru')" class="btn btn-sm @ruBtnClass">
+								<svg class="flag-icon" viewBox="0 0 3 2">
+									<rect width="3" height="2" fill="#fff"/>
+									<rect width="3" height="1.33" y="0.67" fill="#0039a6"/>
+									<rect width="3" height="0.67" y="1.33" fill="#d52b1e"/>
+								</svg>RU
+							</a>
+							<a href="/en@(suffix)" onclick="sessionStorage.setItem('langChosen', 'en')" class="btn btn-sm @enBtnClass">
+								<svg class="flag-icon" viewBox="0 0 60 30">
+									<clipPath id="s1">
+										<path d="M0,0 v30 h60 v-30 z"/>
+									</clipPath>
+									<g clip-path="url(#s1)">
+										<path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+										<path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+										<path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+										<path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
+									</g>
+								</svg>EN
+							</a>
+							<a href="/fr@(suffix)" onclick="sessionStorage.setItem('langChosen', 'fr')" class="btn btn-sm @frBtnClass">
+								<svg class="flag-icon" viewBox="0 0 3 2">
+									<rect width="1" height="2" fill="#002395"/>
+									<rect width="1" height="2" x="1" fill="#fff"/>
+									<rect width="1" height="2" x="2" fill="#ed2939"/>
+								</svg>FR
+							</a>
+						</div>
+					</div>
+				</div>
+			</nav>
+		</header>
+		<div class="container">
+			<main role="main" class="pb-3">
+				@RenderBody()
+			</main>
+		</div>
+
+		<footer class="border-top footer">
+			<div class="container text-center">
+				&copy; 2027 - @footerText
+			</div>
+		</footer>
+
+		<!-- Модальное окно выбора языка -->
+		<div id="langSelectModal" class="festive-modal-overlay">
+			<div class="festive-modal-box">
+				<div style="font-size: 2.2rem;" class="mb-2">🌍🎄✨</div>
+				<h4 class="gold-title mb-3">Выберите язык / Choose language / Choisissez la langue</h4>
+				<div class="d-grid gap-2 mt-4">
+					<a href="/ru@(suffix)" onclick="sessionStorage.setItem('langChosen', 'ru')" class="btn btn-gold btn-lg">
+						<svg class="flag-icon" viewBox="0 0 3 2">
+							<rect width="3" height="2" fill="#fff"/>
+							<rect width="3" height="1.33" y="0.67" fill="#0039a6"/>
+							<rect width="3" height="0.67" y="1.33" fill="#d52b1e"/>
+						</svg> Русский
+					</a>
+					<a href="/en@(suffix)" onclick="sessionStorage.setItem('langChosen', 'en')" class="btn btn-outline-warning btn-lg fw-bold">
+						<svg class="flag-icon" viewBox="0 0 60 30">
+							<clipPath id="s2">
+								<path d="M0,0 v30 h60 v-30 z"/>
+							</clipPath>
+							<g clip-path="url(#s2)">
+								<path d="M0,0 v30 h60 v-30 z" fill="#012169"/>
+								<path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/>
+								<path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/>
+								<path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/>
+							</g>
+						</svg> English
+					</a>
+					<a href="/fr@(suffix)" onclick="sessionStorage.setItem('langChosen', 'fr')" class="btn btn-outline-warning btn-lg fw-bold">
+						<svg class="flag-icon" viewBox="0 0 3 2">
+							<rect width="1" height="2" fill="#002395"/>
+							<rect width="1" height="2" x="1" fill="#fff"/>
+							<rect width="1" height="2" x="2" fill="#ed2939"/>
+						</svg> Français
+					</a>
+				</div>
+			</div>
+		</div>
+
+		<script src="~/lib/jquery/dist/jquery.min.js"></script>
+		<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+		<script src="~/js/site.js" asp-append-version="true"></script>
+
+		<script>
+			const hasLangInUrl = /^\/(ru|en|fr)(\/|$)/i.test(window.location.pathname);
+			if (!hasLangInUrl || !sessionStorage.getItem('langChosen')) {
+			document.getElementById('langSelectModal')?.classList.add('show');
+			}
+		</script>
+
+		@await RenderSectionAsync("Scripts", required: false)
+	</body>
+</html>

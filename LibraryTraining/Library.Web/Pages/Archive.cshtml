@@ -1,0 +1,227 @@
+@page
+@model ArchiveModel
+@using System.Globalization
+@{
+    var currentCulture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    if (currentCulture != "ru" && currentCulture != "en" && currentCulture != "fr") currentCulture = "ru";
+
+    ViewData["Title"] = $"{Lang.T("ArchiveTitle")} — {Lang.T("SiteTitle")}";
+}
+
+<style>
+    body { background: radial-gradient(circle at top, #990000 0%, #4d0000 100%) !important; color: #fff8e7 !important; min-height: 100vh; overflow-x: hidden; }
+    .navbar, footer { background-color: rgba(40, 0, 0, 0.7) !important; border-color: #d4af37 !important; }
+    .navbar-brand, .nav-link, footer, footer a { color: #ffd700 !important; }
+    .festive-card { background: rgba(60, 0, 0, 0.75); border: 2px solid #d4af37; border-radius: 14px; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5); padding: 20px; }
+    .table { color: #fff8e7 !important; border-color: #d4af37 !important; }
+    .table thead { background-color: #7a0000; color: #ffd700; }
+    .table-striped > tbody > tr:nth-of-type(odd) > * { color: #fff8e7 !important; background-color: rgba(255, 215, 0, 0.08) !important; }
+    .gold-title { color: #ffd700; text-shadow: 0 2px 10px rgba(255, 215, 0, 0.5); font-weight: bold; }
+    .btn-gold { background: linear-gradient(45deg, #d4af37, #f9e076); color: #4d0000; font-weight: bold; border: none; }
+    .btn-gold:hover { background: linear-gradient(45deg, #f9e076, #d4af37); color: #2b0000; }
+
+    .snowflake { position: fixed; top: -10%; color: #ffffff; user-select: none; pointer-events: none; z-index: 9999; animation: fall linear infinite; }
+    @@keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.9; } 100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; } }
+
+    .festive-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        z-index: 10000;
+        align-items: center;
+        justify-content: center;
+        padding: 15px;
+    }
+    .festive-modal-overlay.show {
+        display: flex;
+    }
+    .festive-modal-box {
+        background: radial-gradient(circle at top, #6b0000 0%, #3a0000 100%);
+        border: 2px solid #d4af37;
+        border-radius: 16px;
+        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85);
+        max-width: 460px;
+        width: 100%;
+        padding: 25px;
+        text-align: center;
+    }
+</style>
+
+<div id="snow-container"></div>
+
+<div class="container mt-4 pb-5">
+    <div class="text-center mb-4">
+        <div style="font-size: 1.5rem; letter-spacing: 6px;">📦❄️🎄✨📦</div>
+        <h1 class="gold-title display-5 mt-2">@Lang.T("ArchiveTitle")</h1>
+        <p class="text-warning">@Lang.T("ArchiveSubtitle")</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert alert-warning border-warning fw-bold text-dark">🎅 @Model.Message</div>
+    }
+    <div id="ajax-alert" class="alert alert-warning border-warning fw-bold text-dark d-none"></div>
+
+    <div class="festive-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="gold-title mb-0">@Lang.T("ArchiveCardTitle") (<span id="archived-count">@Model.ArchivedBooks.Count</span>)</h4>
+            <a href="/@currentCulture" class="btn btn-gold">@Lang.T("BackToLibrary")</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 60px;">№</th>
+                        <th>@Lang.T("ColTitle")</th>
+                        <th>@Lang.T("ColAuthor")</th>
+                        <th>ISBN</th>
+                        <th class="text-center" style="width: 280px;">@Lang.T("ColActions")</th>
+                    </tr>
+                </thead>
+                <tbody id="archive-tbody">
+                    @if (Model.ArchivedBooks.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-warning py-4">@Lang.T("ArchiveEmpty")</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        for (int i = 0; i < Model.ArchivedBooks.Count; i++)
+                        {
+                            var b = Model.ArchivedBooks[i];
+                            var translatedTitle = Lang.BookText(b.Title);
+                            <tr id="archive-row-@b.Id">
+                                <td class="text-center fw-bold row-num">@(i + 1)</td>
+                                <td class="fw-bold">@translatedTitle</td>
+                                <td>@Lang.BookText(b.AuthorName)</td>
+                                <td>@b.Isbn</td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <form method="post" asp-page-handler="Restore" class="m-0 ajax-archive-form">
+                                            <input type="hidden" name="bookId" value="@b.Id" />
+                                            <button type="submit" class="btn btn-sm btn-gold">@Lang.T("BtnRestore")</button>
+                                        </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-danger fw-bold"
+                                                data-book-id="@b.Id"
+                                                data-book-title="@translatedTitle"
+                                                onclick="openDeleteModal(this)">
+                                            @Lang.T("BtnDelete")
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<!-- Модальное окно подтверждения удаления -->
+<div id="deleteConfirmModal" class="festive-modal-overlay" onclick="if (event.target === this) closeDeleteModal();">
+    <div class="festive-modal-box">
+        <div style="font-size: 2rem;" class="mb-2">⚠️</div>
+        <h4 class="gold-title mb-3">@Lang.T("ConfirmDeleteTitle")</h4>
+        <p class="fs-5 mb-4">
+            @Lang.T("ConfirmDeleteText") <strong id="modalBookTitle" class="text-warning"></strong>?
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <button type="button" class="btn btn-outline-warning fw-bold px-4" onclick="closeDeleteModal()">@Lang.T("BtnCancel")</button>
+            <form method="post" asp-page-handler="DeleteForever" class="m-0 ajax-archive-form">
+                <input type="hidden" id="modalBookId" name="bookId" value="" />
+                <button type="submit" class="btn btn-danger fw-bold px-4">@Lang.T("BtnConfirmDelete")</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('snow-container');
+    if (container) {
+        const flakes = ['❄', '❅', '❆', '✨'];
+        for (let i = 0; i < 35; i++) {
+            const span = document.createElement('span');
+            span.className = 'snowflake';
+            span.innerText = flakes[Math.floor(Math.random() * flakes.length)];
+            span.style.left = Math.random() * 100 + 'vw';
+            span.style.fontSize = (Math.random() * 14 + 10) + 'px';
+            span.style.animationDuration = (Math.random() * 6 + 5) + 's';
+            span.style.animationDelay = (Math.random() * 5) + 's';
+            container.appendChild(span);
+        }
+    }
+
+    function openDeleteModal(button) {
+        document.getElementById('modalBookId').value = button.getAttribute('data-book-id');
+        document.getElementById('modalBookTitle').textContent = '«' + button.getAttribute('data-book-title') + '»';
+        document.getElementById('deleteConfirmModal').classList.add('show');
+    }
+
+    function closeDeleteModal() {
+        document.getElementById('deleteConfirmModal').classList.remove('show');
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeDeleteModal();
+    });
+
+    function showAlert(text) {
+        const alertBox = document.getElementById('ajax-alert');
+        if (alertBox) {
+            alertBox.textContent = '🎅 ' + text;
+            alertBox.classList.remove('d-none');
+        }
+    }
+
+    function removeRowAndRefresh(bookId, remainingCount) {
+        document.getElementById('archive-row-' + bookId)?.remove();
+        const countEl = document.getElementById('archived-count');
+        if (countEl) countEl.textContent = remainingCount;
+
+        const rows = document.querySelectorAll('#archive-tbody .row-num');
+        if (rows.length === 0) {
+            document.getElementById('archive-tbody').innerHTML = `<tr>
+                <td colspan="5" class="text-center text-warning py-4">@Lang.T("ArchiveEmpty")</td>
+            </tr>`;
+        } else {
+            rows.forEach((cell, idx) => cell.textContent = idx + 1);
+        }
+    }
+
+    document.querySelectorAll('.ajax-archive-form').forEach(form => {
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const bookId = this.querySelector('input[name="bookId"]').value;
+            const formData = new FormData(this);
+
+            try {
+                const response = await fetch(this.action, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                closeDeleteModal();
+
+                if (!response.ok) {
+                    showAlert('HTTP ' + response.status);
+                    return;
+                }
+
+                const result = await response.json();
+                showAlert(result.message);
+
+                if (result.success) {
+                    removeRowAndRefresh(bookId, result.remainingCount);
+                }
+            } catch (err) {
+                closeDeleteModal();
+                showAlert(err.message);
+            }
+        });
+    });
+</script>

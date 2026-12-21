@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Library.ConsoleApp/Library.ConsoleApp.csproj" />
+  <Project Path="Library.Data/Library.Data.csproj" />
+  <Project Path="Library.Domain/Library.Domain.csproj" />
+  <Project Path="Library.Tests/Library.Tests.csproj" />
+  <Project Path="Library.Web/Library.Web.csproj" />
+</Solution>
